@@ -48,7 +48,7 @@ async function getDb() {
     try {
       await mongoClient.connect();
       dbConnected = true;
-      dbName = mongoClient.db().databaseName || 'api_auth_db';
+      dbName = 'apiKey';
       console.log(`Connected successfully to MongoDB Atlas database: ${dbName}`);
     } catch (err) {
       mongoClient = null; // Clear cached instance on connection failure so we retry fresh next time
@@ -120,8 +120,8 @@ async function tryConnectDb() {
     
     // Seed MongoDB Atlas with initial indexes / collections if completely empty
     const collections = await db.listCollections().toArray();
-    if (!collections.some(c => c.name === 'api_keys')) {
-      const keysCollection = db.collection('api_keys');
+    if (!collections.some(c => c.name === 'gemini')) {
+      const keysCollection = db.collection('gemini');
       await keysCollection.createIndex({ key: 1 }, { unique: true });
       // Insert demo keys
       await keysCollection.insertMany(
@@ -196,7 +196,7 @@ async function logRequest(
       if (keyId && status === 'allowed') {
         const idQuery = ObjectId.isValid(keyId) ? { _id: new ObjectId(keyId) } : undefined;
         if (idQuery) {
-          await db.collection('api_keys').updateOne(
+          await db.collection('gemini').updateOne(
             idQuery,
             { 
               $inc: { totalRequests: 1 },
@@ -259,7 +259,7 @@ app.get('/api/api-keys', async (req: Request, res: Response) => {
   if (dbConnected) {
     try {
       const db = await getDb();
-      const keys = await db.collection('api_keys').find({}).toArray();
+      const keys = await db.collection('gemini').find({}).toArray();
       const formatted = keys.map(k => ({
         ...k,
         _id: k._id.toString()
@@ -292,7 +292,7 @@ app.post('/api/api-keys', async (req: Request, res: Response) => {
     try {
       const db = await getDb();
       const { _id, ...docWithoutId } = newKey;
-      const result = await db.collection('api_keys').insertOne(docWithoutId as any);
+      const result = await db.collection('gemini').insertOne(docWithoutId as any);
       const inserted = {
         ...newKey,
         _id: result.insertedId.toString()
@@ -320,7 +320,7 @@ app.patch('/api/api-keys/:id/status', async (req: Request, res: Response) => {
   if (dbConnected && ObjectId.isValid(id)) {
     try {
       const db = await getDb();
-      const result = await db.collection('api_keys').updateOne(
+      const result = await db.collection('gemini').updateOne(
         { _id: new ObjectId(id) },
         { $set: { status } }
       );
@@ -348,7 +348,7 @@ app.delete('/api/api-keys/:id', async (req: Request, res: Response) => {
   if (dbConnected && ObjectId.isValid(id)) {
     try {
       const db = await getDb();
-      const result = await db.collection('api_keys').deleteOne({ _id: new ObjectId(id) });
+      const result = await db.collection('gemini').deleteOne({ _id: new ObjectId(id) });
       if (result.deletedCount > 0) {
         return res.json({ success: true });
       }
@@ -444,7 +444,7 @@ app.post('/api/v1/gemini/first-key', async (req: Request, res: Response) => {
   if (dbConnected) {
     try {
       const db = await getDb();
-      const result = await db.collection('api_keys').findOne({ key: apiKey });
+      const result = await db.collection('gemini').findOne({ key: apiKey });
       if (result) {
         matchedKey = {
           ...result,
@@ -589,7 +589,7 @@ app.all('/api/v1/secure-data', async (req: Request, res: Response) => {
   if (dbConnected) {
     try {
       const db = await getDb();
-      const result = await db.collection('api_keys').findOne({ key: apiKey });
+      const result = await db.collection('gemini').findOne({ key: apiKey });
       if (result) {
         matchedKey = {
           ...result,
