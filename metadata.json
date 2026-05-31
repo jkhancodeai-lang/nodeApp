@@ -1,0 +1,6 @@
+{
+  "name": "MongoDB API Key Authenticator",
+  "description": "Generate, manage, and validate custom API authentication keys stored in MongoDB Atlas, with real-time request auditing and local sandbox simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
